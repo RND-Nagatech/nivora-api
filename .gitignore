@@ -1,0 +1,10 @@
+node_modules/
+uploads/*
+!uploads/README.md
+dist/
+.test-dist/
+coverage/
+.env
+.env.*
+!.env.example
+*.log

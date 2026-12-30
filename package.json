@@ -1,0 +1,53 @@
+{
+  "name": "nivora-api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Fondasi API NIVORA — NestJS modular monolith",
+  "engines": {
+    "node": "^24.15.0 || >=26.0.0"
+  },
+  "scripts": {
+    "contracts:sync": "node scripts/sync-contracts.mjs",
+    "db:auth-indexes": "node --env-file-if-exists=.env dist/scripts/setup-auth-indexes.js",
+    "db:catalog-indexes": "node --env-file-if-exists=.env dist/scripts/setup-catalog-indexes.js",
+    "db:consignment-indexes": "node --env-file-if-exists=.env dist/scripts/setup-consignment-indexes.js",
+    "db:setup": "npm run build && npm run db:auth-indexes && npm run db:catalog-indexes && npm run db:consignment-indexes && npm run db:inspection-indexes && npm run db:subscription-setup && npm run db:store-payment-indexes && npm run db:push-indexes",
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "start": "node --env-file-if-exists=.env dist/main.js",
+    "start:dev": "node scripts/dev.mjs",
+    "test": "tsc -p tsconfig.test.json && node --test .test-dist/test/*.test.js",
+    "verify:features": "node scripts/verify-features.mjs",
+    "format": "prettier --write src test scripts",
+    "format:check": "prettier --check src test scripts",
+    "media:migrate": "node --env-file-if-exists=.env dist/scripts/migrate-product-media.js",
+    "db:inspection-indexes": "node --env-file-if-exists=.env dist/scripts/setup-inspection-indexes.js",
+    "db:push-indexes": "node --env-file-if-exists=.env dist/scripts/setup-push-indexes.js",
+    "db:subscription-setup": "node --env-file-if-exists=.env dist/scripts/setup-subscription.js",
+    "db:store-payment-indexes": "node --env-file-if-exists=.env dist/scripts/setup-store-payment-indexes.js"
+  },
+  "dependencies": {
+    "@aliziodev/singapay": "1.1.2",
+    "@nestjs/common": "12.7.4",
+    "@nestjs/config": "12.1.1",
+    "@nestjs/core": "12.7.4",
+    "@nestjs/mongoose": "12.0.2",
+    "@nestjs/platform-express": "12.7.4",
+    "@nestjs/swagger": "12.1.3",
+    "@nestjs/throttler": "6.8.0",
+    "class-transformer": "0.5.1",
+    "class-validator": "0.15.1",
+    "firebase-admin": "^14.7.0",
+    "helmet": "9.0.0",
+    "mongoose": "9.13.6",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2"
+  },
+  "devDependencies": {
+    "@types/express": "5.0.6",
+    "@types/node": "26.6.12",
+    "prettier": "3.10.3",
+    "typescript": "6.0.3"
+  }
+}
