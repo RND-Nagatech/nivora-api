@@ -13,7 +13,11 @@ import {
 } from '../../database/persistence/document-mapper.js';
 import { SubscriptionsRepository } from './subscriptions.repository.js';
 import { SingaPayService } from './singapay.service.js';
-import { addBillingPeriod, subscriptionAccess } from './subscription-policy.js';
+import {
+  addBillingPeriod,
+  hasSubscriptionFeature,
+  subscriptionAccess,
+} from './subscription-policy.js';
 
 @Injectable()
 export class SubscriptionsService {
@@ -78,11 +82,7 @@ export class SubscriptionsService {
       );
     const { subscription, plans } = await this.repository.ensure(workspace);
     const plan = plans.find((p) => p._id === subscription.planCode);
-    if (
-      !subscriptionAccess(subscription).allowed ||
-      !Array.isArray(plan?.entitlements) ||
-      !plan.entitlements.includes(feature)
-    )
+    if (!hasSubscriptionFeature(subscription, plan, feature))
       throw new HttpException(
         {
           code: 'FEATURE_NOT_INCLUDED',
@@ -97,11 +97,7 @@ export class SubscriptionsService {
     if (!workspace) return false;
     const { subscription, plans } = await this.repository.ensure(workspace);
     const plan = plans.find((p) => p._id === subscription.planCode);
-    return (
-      subscriptionAccess(subscription).allowed &&
-      Array.isArray(plan?.entitlements) &&
-      plan.entitlements.includes(feature)
-    );
+    return hasSubscriptionFeature(subscription, plan, feature);
   }
   async checkout(
     userId: string,

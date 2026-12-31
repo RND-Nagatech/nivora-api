@@ -40,7 +40,8 @@ HOST=127.0.0.1          # hanya dapat diakses dari Nginx/cloudflared
 PORT=3200
 MONGODB_URI=mongodb://127.0.0.1:27018/nivora?replicaSet=rs0&directConnection=true
 TRUST_PROXY_HOPS=1      # penting di belakang Nginx/Tunnel agar IP/rate limit benar
-CORS_ORIGINS=https://example.com
+# Kosong untuk APK native dan demo website yang tidak mengakses API.
+CORS_ORIGINS=
 ```
 
 Konfigurasi email OTP (Resend), Firebase, dan SingaPay mengikuti `.env.example`; isi hanya bila fitur tersebut dipakai.
@@ -145,7 +146,7 @@ Catatan:
 
 - Karena aplikasi berjalan di belakang proxy, set `TRUST_PROXY_HOPS=1` di `.env` (nilai 1–5 sesuai jumlah hop) supaya IP klien dan rate limiter benar.
 - Set `HOST=127.0.0.1` di produksi agar API tidak terbuka langsung dari internet — hanya Nginx/cloudflared yang menjangkaunya.
-- `CORS_ORIGINS` diisi origin web/aplikasi yang diizinkan; kosong menolak lintas-origin browser.
+- `CORS_ORIGINS` boleh kosong untuk APK Flutter native dan demo website NIVORA saat ini: demo memakai data lokal di browser. Isi hanya jika ada frontend browser yang memanggil API dari origin berbeda, misalnya `https://www.domainmu.com`. Tulis origin persis (skema + host + port bila ada), tanpa path atau garis miring di akhir. Kosong menolak request lintas-origin browser; ini tidak menghalangi request aplikasi native.
 
 ## 6. Cloudflare Tunnel
 

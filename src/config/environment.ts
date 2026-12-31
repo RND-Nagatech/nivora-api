@@ -113,6 +113,10 @@ export function validateEnvironment(
     !String(input.FIREBASE_STORAGE_BUCKET ?? '').trim()
   )
     errors.push('FIREBASE_STORAGE_BUCKET');
+  const storagePrefix = String(input.FIREBASE_STORAGE_PREFIX ?? '').trim();
+  if (storagePrefix && !/^[A-Za-z0-9_-]{1,64}$/.test(storagePrefix))
+    errors.push('FIREBASE_STORAGE_PREFIX');
+  integer('MEDIA_MAX_SIZE_MB', 5, 1, 25);
   const result: Environment = {
     NODE_ENV: mode as Environment['NODE_ENV'],
     RESEND_API_KEY: resendKey,
@@ -150,4 +154,14 @@ export function validateEnvironment(
       `Konfigurasi environment tidak valid: ${[...new Set(errors)].join(', ')}. Periksa .env.example.`,
     );
   return result;
+}
+
+/** Batas ukuran satu foto/logo (MB). Default 5; dikunci 1-25. */
+export function mediaMaxSizeMb(): number {
+  const raw = Number(process.env.MEDIA_MAX_SIZE_MB);
+  return Number.isInteger(raw) && raw >= 1 && raw <= 25 ? raw : 5;
+}
+
+export function mediaMaxSizeBytes(): number {
+  return mediaMaxSizeMb() * 1024 * 1024;
 }

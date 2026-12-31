@@ -5,6 +5,10 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
+import {
+  mediaMaxSizeBytes,
+  mediaMaxSizeMb,
+} from '../../config/environment.js';
 import { ProductMediaService } from '../../integrations/firebase/product-media.service.js';
 import {
   CreateProductDto,
@@ -60,7 +64,10 @@ export class ProductsService {
   }
 
   async currentWorkspace(userId: string) {
-    return { workspace: await this.repository.workspaceForOwner(userId) };
+    return {
+      workspace: await this.repository.workspaceForOwner(userId),
+      mediaMaxSizeMb: mediaMaxSizeMb(),
+    };
   }
 
   async updateWorkspace(userId: string, dto: UpdateWorkspaceDto) {
@@ -243,8 +250,10 @@ export class ProductsService {
     const current = await this.repository.find(workspace._id, productId);
     if (!current || current.status !== 'active')
       throw new NotFoundException('Produk aktif tidak ditemukan.');
-    if (!file || file.size < 1 || file.size > 5 * 1024 * 1024)
-      throw new BadRequestException('Foto wajib berupa JPG/PNG maksimal 5 MB.');
+    if (!file || file.size < 1 || file.size > mediaMaxSizeBytes())
+      throw new BadRequestException(
+        `Foto wajib berupa JPG/PNG maksimal ${mediaMaxSizeMb()} MB.`,
+      );
     const png =
       file.mimetype === 'image/png' &&
       file.buffer
@@ -299,9 +308,9 @@ export class ProductsService {
     size: number;
     mimetype: string;
   }) {
-    if (!file || file.size < 1 || file.size > 5 * 1024 * 1024)
+    if (!file || file.size < 1 || file.size > mediaMaxSizeBytes())
       throw new BadRequestException(
-        'Gambar wajib berupa JPG/PNG maksimal 5 MB.',
+        `Gambar wajib berupa JPG/PNG maksimal ${mediaMaxSizeMb()} MB.`,
       );
     const png =
       file.mimetype === 'image/png' &&

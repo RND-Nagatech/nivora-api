@@ -39,6 +39,7 @@ export const collectionContracts = {
       accessExpiresAt: 'token_akses_kedaluwarsa_pada',
       expiresAt: 'kedaluwarsa_pada',
       revokedAt: 'dicabut_pada',
+      deviceId: 'id_perangkat',
     },
     references: {
       userId: 'users',

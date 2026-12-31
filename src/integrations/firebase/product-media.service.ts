@@ -3,12 +3,15 @@ import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { FirebaseAdminService } from './firebase-admin.service.js';
+import { mediaKey } from './media-key.js';
+import type { MediaKind } from './media-key.js';
+
+export type { MediaKind } from './media-key.js';
 
 const directory = resolve(
   dirname(fileURLToPath(import.meta.url)),
   '../../../uploads/products',
 );
-export type MediaKind = 'products' | 'stores' | 'workspaces';
 const filenamePattern = /^[0-9a-f-]{36}\.(png|jpg)$/;
 
 @Injectable()
@@ -21,7 +24,7 @@ export class ProductMediaService {
       !filenamePattern.test(filename)
     )
       throw new NotFoundException('Foto produk tidak ditemukan.');
-    return `${kind}/${workspaceId}/${filename}`;
+    return mediaKey(kind, workspaceId, filename);
   }
 
   private directory(kind: MediaKind): string {

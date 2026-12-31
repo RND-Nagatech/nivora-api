@@ -1,4 +1,8 @@
 import { randomUUID } from 'node:crypto';
+import {
+  mediaMaxSizeBytes,
+  mediaMaxSizeMb,
+} from '../../config/environment.js';
 import { ProductMediaService } from '../../integrations/firebase/product-media.service.js';
 import {
   BadRequestException,
@@ -89,8 +93,10 @@ export class StoresService {
     const current = await this.repository.find(workspaceId, storeId);
     if (!current || current.status !== 'active')
       throw new NotFoundException('Toko aktif tidak ditemukan.');
-    if (!file || file.size < 1 || file.size > 5 * 1024 * 1024)
-      throw new BadRequestException('Foto wajib berupa JPG/PNG maksimal 5 MB.');
+    if (!file || file.size < 1 || file.size > mediaMaxSizeBytes())
+      throw new BadRequestException(
+        `Foto wajib berupa JPG/PNG maksimal ${mediaMaxSizeMb()} MB.`,
+      );
     const png =
       file.mimetype === 'image/png' &&
       file.buffer

@@ -19,6 +19,7 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { Response } from 'express';
+import { mediaMaxSizeBytes } from '../../config/environment.js';
 import { AuthGuard, type AuthRequest } from '../auth/auth.guard.js';
 import { SubscriptionsService } from '../subscriptions/subscriptions.service.js';
 import {
@@ -67,7 +68,7 @@ export class WorkspacesController {
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @UseInterceptors(
     FileInterceptor('logo', {
-      limits: { fileSize: 5 * 1024 * 1024, files: 1 },
+      limits: { fileSize: mediaMaxSizeBytes(), files: 1 },
     }),
   )
   uploadLogo(
@@ -138,7 +139,7 @@ export class ProductsController {
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @UseInterceptors(
     FileInterceptor('photo', {
-      limits: { fileSize: 5 * 1024 * 1024, files: 1 },
+      limits: { fileSize: mediaMaxSizeBytes(), files: 1 },
     }),
   )
   upload(

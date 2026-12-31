@@ -29,6 +29,7 @@ class FakeRepository {
     passwordHash: 'test-hash',
   };
   session: Record<string, unknown> | null = null;
+  kickedOther = false;
   identifier: unknown;
   async assertIndexes() {}
   async findUser(filter: Record<string, unknown>) {
@@ -39,6 +40,7 @@ class FakeRepository {
   }
   async createSession(value: Record<string, unknown>) {
     this.session = { _id: 'session-test', ...value };
+    return { kickedOther: this.kickedOther };
   }
   async createUser(input: {
     name: string;
@@ -207,6 +209,44 @@ test('login normalizes identifiers and never stores raw tokens or exposes passwo
   assert.deepEqual(loginIdentifier('081234567890'), {
     phone: '+6281234567890',
   });
+});
+
+test('login passes installation id into the session and announces a kicked device', async () => {
+  const { auth, repository } = setup();
+  const result = await auth.login({
+    identifier: 'owner@example.test',
+    password: 'valid-password',
+    installationId: '3f2e7d1a-9b4c-4d8e-8f1a-2b3c4d5e6f7a',
+  });
+  assert.equal(
+    repository.session!.deviceId,
+    '3f2e7d1a-9b4c-4d8e-8f1a-2b3c4d5e6f7a',
+  );
+  assert.equal('sessionNotice' in result, false);
+  repository.kickedOther = true;
+  const kicked = await auth.login({
+    identifier: 'owner@example.test',
+    password: 'valid-password',
+  });
+  assert.match(kicked.sessionNotice!, /Batas perangkat/);
+  assert.equal(repository.session!.deviceId, undefined);
+});
+
+test('login DTO validates installation id format', async () => {
+  const valid = plainToInstance(LoginDto, {
+    identifier: 'owner@example.test',
+    password: 'x',
+    installationId: '3f2e7d1a-9b4c-4d8e-8f1a-2b3c4d5e6f7a',
+  });
+  assert.equal((await validate(valid)).length, 0);
+  for (const bad of ['ab', 'a b c d e f g h', 'x'.repeat(65)]) {
+    const invalid = plainToInstance(LoginDto, {
+      identifier: 'owner@example.test',
+      password: 'x',
+      installationId: bad,
+    });
+    assert.equal((await validate(invalid)).length, 1);
+  }
 });
 
 test('invalid password, missing and disabled users cannot authenticate', async () => {

@@ -7,6 +7,21 @@ import {
   TRIAL_DAYS,
 } from '../src/modules/subscriptions/subscription-policy.js';
 import { paymentFacts } from '../src/modules/subscriptions/singapay.service.js';
+import { validateSync } from 'class-validator';
+import { FeatureDto } from '../src/modules/subscriptions/subscriptions.controller.js';
+import { subscriptionFeatures } from '../src/modules/subscriptions/subscription-policy.js';
+
+test('authorization accepts catalog features including workspace logo and rejects unknown features', () => {
+  for (const feature of subscriptionFeatures) {
+    const dto = Object.assign(new FeatureDto(), { feature });
+    assert.equal(validateSync(dto).length, 0, feature);
+  }
+  assert.ok(subscriptionFeatures.includes('workspaceLogo'));
+  assert.ok(
+    validateSync(Object.assign(new FeatureDto(), { feature: 'unknown' }))
+      .length > 0,
+  );
+});
 
 test('trial expires at the exact boundary and cannot extend itself', () => {
   const start = new Date('2026-12-01T00:00:00Z');

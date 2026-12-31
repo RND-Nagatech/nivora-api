@@ -1,6 +1,7 @@
 import { FileInterceptor } from '@nestjs/platform-express';
 import { Throttle } from '@nestjs/throttler';
 import type { Response } from 'express';
+import { mediaMaxSizeBytes } from '../../config/environment.js';
 import { SubscriptionGuard } from '../subscriptions/subscription.guard.js';
 import {
   Body,
@@ -62,7 +63,7 @@ export class StoresController {
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @UseInterceptors(
     FileInterceptor('photo', {
-      limits: { fileSize: 5 * 1024 * 1024, files: 1 },
+      limits: { fileSize: mediaMaxSizeBytes(), files: 1 },
     }),
   )
   upload(

@@ -57,6 +57,11 @@ export const planDefaults = [
   },
 ] as const;
 
+// Keep authorization validation aligned with the features sold in the catalog.
+export const subscriptionFeatures: string[] = [
+  ...new Set<string>(planDefaults.flatMap((plan) => [...plan.entitlements])),
+];
+
 export function subscriptionAccess(
   row: Record<string, unknown>,
   now = new Date(),
@@ -77,6 +82,27 @@ export function subscriptionAccess(
       ? Math.ceil((date!.getTime() - now.getTime()) / DAY_MS)
       : 0,
   };
+}
+
+export function hasSubscriptionFeature(
+  subscription: Record<string, unknown>,
+  plan: Record<string, unknown> | undefined,
+  feature: string,
+  now = new Date(),
+): boolean {
+  if (!subscriptionAccess(subscription, now).allowed || !plan) return false;
+  const catalogFeatures = Array.isArray(plan.entitlements)
+    ? plan.entitlements
+    : [];
+  if (subscription.status === 'trialing' && plan.planKey === 'pro') {
+    // Trial Pro includes the full default Pro feature set, even for older catalogs.
+    const pro = planDefaults.find((entry) => entry.planKey === 'pro')!;
+    return (
+      catalogFeatures.includes(feature) ||
+      (pro.entitlements as readonly string[]).includes(feature)
+    );
+  }
+  return catalogFeatures.includes(feature);
 }
 
 export function addBillingPeriod(start: Date, cycle: 'monthly' | 'annual') {

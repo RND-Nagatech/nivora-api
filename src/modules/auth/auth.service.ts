@@ -136,12 +136,13 @@ export class AuthService {
       now +
         ((dto.rememberMe ?? true) ? REMEMBERED_SESSION_MS : SHORT_SESSION_MS),
     );
-    await this.repository.createSession({
+    const { kickedOther } = await this.repository.createSession({
       userId: user._id,
       accessHash: tokenHash(accessToken),
       refreshHash: tokenHash(refreshToken),
       accessExpiresAt,
       expiresAt,
+      ...(dto.installationId ? { deviceId: dto.installationId } : {}),
     });
     return {
       user: publicUser(user),
@@ -149,6 +150,12 @@ export class AuthService {
       refreshToken,
       accessExpiresAt,
       expiresAt,
+      ...(kickedOther
+        ? {
+            sessionNotice:
+              'Batas perangkat paket tercapai. Perangkat yang paling lama tidak aktif dikeluarkan dari sesi.',
+          }
+        : {}),
     };
   }
 

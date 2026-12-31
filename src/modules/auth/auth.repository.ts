@@ -27,6 +27,10 @@ import {
   sessionSchema,
 } from './auth.schemas.js';
 import type { AuthSession, AuthUser } from './auth.rules.js';
+import {
+  sessionSlotDecision,
+  type ActiveSessionSlot,
+} from './session-slots.js';
 
 type Doc = Record<string, unknown>;
 @Injectable()
@@ -91,7 +95,7 @@ export class AuthRepository {
     const photos: {
       workspaceId: string;
       filename: string;
-      kind: 'products' | 'stores';
+      kind: 'products' | 'stores' | 'workspaces';
     }[] = [];
     try {
       await session.withTransaction(async () => {
@@ -129,6 +133,16 @@ export class AuthRepository {
                 });
             }
           }
+          const logo = workspace[f('workspaces', 'logoImage')];
+          if (
+            typeof logo === 'string' &&
+            /^[0-9a-f-]{36}\.(png|jpg)$/.test(logo)
+          )
+            photos.push({
+              workspaceId: String(workspaceId),
+              filename: logo,
+              kind: 'workspaces',
+            });
           for (const contract of Object.values(collectionContracts)) {
             if (contract.scope !== 'workspace') continue;
             if (contract.erasurePolicy !== 'delete-on-owner-account-deletion')
@@ -268,8 +282,9 @@ export class AuthRepository {
     await new this.users(newPhysicalDocument('users', user)).save();
     return user;
   }
-  async createSession(input: Doc): Promise<void> {
+  async createSession(input: Doc): Promise<{ kickedOther: boolean }> {
     const session = await this.connection.startSession();
+    let kickedOther = false;
     try {
       await session.withTransaction(async () => {
         // Serialize session issuance for this account.
@@ -310,21 +325,65 @@ export class AuthRepository {
               );
             const limits = plan
               ? (toLogicalDocument('subscriptionPlans', plan).limits as
-                  Doc | undefined)
+                  | Doc
+                  | undefined)
               : undefined;
             const max = limits?.devices;
             if (typeof max === 'number' && max > 0) {
-              const count = await this.sessions
-                .countDocuments({
-                  [f('authSessions', 'userId')]: input.userId,
-                  [f('authSessions', 'revokedAt')]: { $exists: false },
-                  [f('authSessions', 'expiresAt')]: { $gt: new Date() },
-                })
-                .session(session);
-              if (count >= max)
-                throw new ConflictException(
-                  'Batas sesi paket tercapai. Keluar dari perangkat lain terlebih dahulu.',
+              const now = new Date();
+              const rows = await this.sessions.collection
+                .find(
+                  {
+                    [f('authSessions', 'userId')]: input.userId,
+                    [f('authSessions', 'revokedAt')]: { $exists: false },
+                    [f('authSessions', 'expiresAt')]: { $gt: now },
+                  },
+                  {
+                    session,
+                    projection: {
+                      [f('authSessions', 'deviceId')]: 1,
+                      [f('authSessions', 'createdAt')]: 1,
+                      [f('authSessions', 'expiresAt')]: 1,
+                    },
+                  },
+                )
+                .toArray();
+              const decision = sessionSlotDecision(
+                rows.map(
+                  (row) =>
+                    toLogicalDocument(
+                      'authSessions',
+                      row,
+                    ) as unknown as ActiveSessionSlot,
+                ),
+                max,
+                typeof input.deviceId === 'string' ? input.deviceId : undefined,
+              );
+              if (!decision.allowed)
+                throw new ConflictException({
+                  code: 'SESSION_LIMIT_REACHED',
+                  message:
+                    'Batas perangkat paket tercapai. Keluar dari perangkat lain terlebih dahulu.',
+                });
+              const revokeIds = [
+                ...decision.replaceIds,
+                ...(decision.kickId ? [decision.kickId] : []),
+              ];
+              if (revokeIds.length > 0) {
+                await this.sessions.updateMany(
+                  {
+                    [f('authSessions', 'userId')]: input.userId,
+                    [f('authSessions', '_id')]: { $in: revokeIds },
+                  },
+                  {
+                    $set: toPhysicalDocument('authSessions', {
+                      revokedAt: now,
+                    }),
+                  },
+                  { session },
                 );
+                kickedOther = decision.kickId !== undefined;
+              }
             }
           }
         }
@@ -335,6 +394,7 @@ export class AuthRepository {
     } finally {
       await session.endSession();
     }
+    return { kickedOther };
   }
   async findSession(
     accessHash: string,

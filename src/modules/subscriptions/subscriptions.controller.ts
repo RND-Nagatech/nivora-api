@@ -17,9 +17,10 @@ import { Throttle } from '@nestjs/throttler';
 import { AuthGuard, type AuthRequest } from '../auth/auth.guard.js';
 import { SubscriptionsService } from './subscriptions.service.js';
 import { paymentFacts, SingaPayService } from './singapay.service.js';
+import { subscriptionFeatures } from './subscription-policy.js';
 
-class FeatureDto {
-  @IsString() @IsIn(['pdf', 'excel', 'printing']) feature!: string;
+export class FeatureDto {
+  @IsString() @IsIn(subscriptionFeatures) feature!: string;
 }
 class CheckoutDto {
   @IsString() @IsIn(['personal', 'pro']) plan!: string;

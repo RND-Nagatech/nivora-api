@@ -36,6 +36,7 @@ export const sessionSchema = physicalSchema('authSessions', {
   accessExpiresAt: { type: Date, required: true },
   expiresAt: { type: Date, required: true, immutable: true },
   revokedAt: { type: Date },
+  deviceId: { type: String, maxlength: 64 },
 });
 sessionSchema.index(
   { [physicalField('authSessions', 'accessHash')]: 1 },

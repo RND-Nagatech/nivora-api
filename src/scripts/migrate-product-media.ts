@@ -6,6 +6,7 @@ import { contractFor } from '../database/persistence/collection-contracts.js';
 import { physicalField as f } from '../database/persistence/document-mapper.js';
 import { validateEnvironment } from '../config/environment.js';
 import { FirebaseAdminService } from '../integrations/firebase/firebase-admin.service.js';
+import { mediaKey } from '../integrations/firebase/media-key.js';
 
 // Explicit maintenance only. Never deletes local files or overwrites cloud objects.
 const apply = process.argv.includes('--apply');
@@ -58,7 +59,7 @@ try {
     try {
       const bytes = await readFile(join(directory, filename));
       if (!bucket) continue;
-      const object = bucket.file(`products/${workspace}/${filename}`);
+      const object = bucket.file(mediaKey('products', workspace, filename));
       const [exists] = await object.exists();
       if (exists) {
         skipped++;
