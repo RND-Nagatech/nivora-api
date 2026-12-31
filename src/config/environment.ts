@@ -13,6 +13,13 @@ export interface Environment {
   RESEND_TEST_RECIPIENT: string;
   PASSWORD_RESET_OTP_TTL_MINUTES: number;
   PASSWORD_RESET_RESEND_COOLDOWN_SECONDS: number;
+  SINGAPAY_ENABLED: 'true' | 'false';
+  SINGAPAY_ENVIRONMENT: 'sandbox' | 'production';
+  SINGAPAY_CLIENT_ID: string;
+  SINGAPAY_CLIENT_SECRET: string;
+  SINGAPAY_API_KEY: string;
+  SINGAPAY_ACCOUNT_ID: string;
+  SINGAPAY_HMAC_KEY: string;
 }
 
 export function validateEnvironment(
@@ -134,6 +141,13 @@ export function validateEnvironment(
       1,
       3600,
     ),
+    SINGAPAY_ENABLED: singaEnabled as Environment['SINGAPAY_ENABLED'],
+    SINGAPAY_ENVIRONMENT: singaEnvironment as Environment['SINGAPAY_ENVIRONMENT'],
+    SINGAPAY_CLIENT_ID: String(input.SINGAPAY_CLIENT_ID ?? '').trim(),
+    SINGAPAY_CLIENT_SECRET: String(input.SINGAPAY_CLIENT_SECRET ?? '').trim(),
+    SINGAPAY_API_KEY: String(input.SINGAPAY_API_KEY ?? '').trim(),
+    SINGAPAY_ACCOUNT_ID: String(input.SINGAPAY_ACCOUNT_ID ?? '').trim(),
+    SINGAPAY_HMAC_KEY: String(input.SINGAPAY_HMAC_KEY ?? '').trim(),
     HOST: String(input.HOST ?? '0.0.0.0'),
     PORT: integer('PORT', 3200, 1, 65535),
     LOG_LEVEL: logLevel as Environment['LOG_LEVEL'],

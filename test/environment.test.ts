@@ -74,3 +74,23 @@ test('invalid configuration reports field names, never submitted secret values',
     },
   );
 });
+
+test('validated configuration retains SingaPay settings for ConfigService', () => {
+  const config = validateEnvironment({
+    MONGODB_URI: 'mongodb://localhost/nivora',
+    SINGAPAY_ENABLED: 'true',
+    SINGAPAY_ENVIRONMENT: 'production',
+    SINGAPAY_CLIENT_ID: 'test-id',
+    SINGAPAY_CLIENT_SECRET: 'test-secret',
+    SINGAPAY_API_KEY: 'test-api-key',
+    SINGAPAY_ACCOUNT_ID: 'test-account',
+    SINGAPAY_HMAC_KEY: 'test-hmac',
+  });
+  assert.equal(config.SINGAPAY_ENABLED, 'true');
+  assert.equal(config.SINGAPAY_ENVIRONMENT, 'production');
+  assert.equal(config.SINGAPAY_CLIENT_ID, 'test-id');
+  assert.equal(config.SINGAPAY_CLIENT_SECRET, 'test-secret');
+  assert.equal(config.SINGAPAY_API_KEY, 'test-api-key');
+  assert.equal(config.SINGAPAY_ACCOUNT_ID, 'test-account');
+  assert.equal(config.SINGAPAY_HMAC_KEY, 'test-hmac');
+});
